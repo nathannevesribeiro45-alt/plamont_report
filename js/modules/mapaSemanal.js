@@ -7,12 +7,38 @@ window.MapaSemanal=(()=>{
     const botao=(texto,fn,classe)=>{
         const b=node("button",texto,classe);b.type="button";b.addEventListener("click",fn);return b;
     };
+    function icone(nome,tamanho=16){
+        const img=node("img");
+        img.src=`assets/icons/${nome}.svg`;
+        img.alt="";
+        img.width=tamanho;
+        img.height=tamanho;
+        return img;
+    }
     const escapar=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     let ativo=false,semana=S.calendario(new Date(),true),rows=[],ativos=[],token=0;
+    const marcadores=new Map();
+    let marcadorAtivo=null,retornoFoco=null;
     const mapaPagina=document.getElementById("mapa");
     function aviso(texto,tipo="info"){el("aviso").textContent=texto;el("aviso").dataset.tipo=tipo;}
     function atualizarAcesso(){el("gerenciar").hidden=!S.podeEditar();}
     function contexto(){return {contrato:Mapa.contratoAtivo,...semana};}
+    function selecionarMarcador(nome){
+        marcadorAtivo?.classList.remove("mps-marcador-selecionado");
+        marcadorAtivo=marcadores.get(nome)?.getElement?.()??null;
+        marcadorAtivo?.classList.add("mps-marcador-selecionado");
+    }
+    function mostrarResumo(restaurarFoco=false){
+        selecionarMarcador(null);
+        el("detalhe").hidden=true;
+        el("detalhe-itens").replaceChildren();
+        el("resumo").hidden=!ativo;
+        if(restaurarFoco){
+            const destino=retornoFoco?.isConnected?retornoFoco:el("resumo-controle");
+            destino.focus();
+        }
+        retornoFoco=null;
+    }
     function conferirDiario(){
         if(MapaPainel.salvandoAnotacao||MapaPainel.temAnotacaoPendente?.()){
             aviso("Conclua a verificação das anotações do mapa diário antes de alternar.","erro");return false;
@@ -29,7 +55,9 @@ window.MapaSemanal=(()=>{
         mapaPagina.classList.toggle("mps-ativo",ativo);
         el("proxima").setAttribute("aria-pressed",String(ativo));
         el("diario").hidden=!ativo;el("filtros").hidden=!ativo;
-        el("resumo").hidden=!ativo;el("semana").value=S.valorSemana(semana);
+        mostrarResumo();
+        marcadores.clear();
+        el("semana").value=S.valorSemana(semana);
         Mapa.fecharPainel();aviso("");
         if(ativo)void renderizar();else{
             Mapa.iniciarLegenda();document.querySelectorAll("#mapa-legenda button").forEach(b=>b.disabled=false);
@@ -39,8 +67,13 @@ window.MapaSemanal=(()=>{
     async function renderizar(){
         if(!ativo||Mapa.selecaoLocalizacao)return;
         const n=++token,c=Mapa.contratoAtivo,s={...semana};
+        mostrarResumo();
+        marcadores.clear();
         Mapa.markersLayer?.clearLayers();Mapa.fecharPainel();rows=[];ativos=[];
-        el("resumo-itens").replaceChildren(node("p","Carregando programação…"));
+        const lista=el("resumo-itens");
+        lista.setAttribute("aria-busy","true");
+        el("contagem").textContent="";
+        lista.replaceChildren(node("p","Carregando programação…","mps-estado"));
         el("periodo").textContent=S.periodo(s.ano,s.semana);
         el("resumo-subtitulo").textContent=S.valorSemana(s)===S.valorSemana(S.calendario(new Date(),true))?"Próxima semana":"Semana selecionada";
         aviso("Carregando programação publicada…");
@@ -49,11 +82,13 @@ window.MapaSemanal=(()=>{
             if(n!==token||!ativo||Mapa.selecaoLocalizacao)return;
             rows=r;ativos=a;
             desenhar();
-            aviso(rows.length?"":"Nenhuma programação publicada para este contrato e semana.");
+            aviso("");
         }catch(e){
             if(n!==token||!ativo)return;
-            el("resumo-itens").replaceChildren(node("p","Consulta indisponível. Nenhum dado foi removido."));
+            lista.replaceChildren(node("p","A programação está indisponível. Use “Atualizar programação” para tentar de novo.","mps-estado"));
             aviso(S.erro(e),"erro");
+        }finally{
+            if(n===token)lista.setAttribute("aria-busy","false");
         }
     }
     function grupos(){
@@ -87,12 +122,15 @@ window.MapaSemanal=(()=>{
         let pinos=0;
         for(const [nome,janelas]of porAtivo){
             const grupo=node("section",null,"mps-ativo-item"),coord=localizacao(nome,janelas);
-            grupo.append(node("h3",nome));
+            const titulo=node("h3");
+            titulo.append(icone("manutecao"),node("span",nome));
+            grupo.append(titulo);
             if(!coord)grupo.append(node("p","Sem localização cadastrada","mps-sem-coordenada"));
             janelas.forEach((r,i)=>{
-                const b=botao("",()=>abrir(nome,r.id),"mps-janela-resumo");
+                const b=botao("",()=>abrir(nome,r.id,b),"mps-janela-resumo");
+                b.setAttribute("aria-label",`${nome} · Janela ${i+1}, ${S.janela(r.dados)}, duração ${S.duracao(r.dados)}`);
                 const textos=node("span");
-                textos.append(node("strong",`Janela ${i+1}`),node("span",S.janela(r.dados)));
+                textos.append(node("strong",`Janela ${i+1}`),node("span",S.janela(r.dados),"mps-janela-periodo"));
                 b.append(textos,node("strong",S.duracao(r.dados),"mps-duracao"));grupo.append(b);
             });
             el("resumo-itens").append(grupo);
@@ -102,39 +140,81 @@ window.MapaSemanal=(()=>{
                   <div class="mapa-marker-label"><span class="mapa-marker-tag status-planejada">Programação semanal</span><strong>${escapar(nome)}</strong></div></div>`,
                 iconSize:[34,34],iconAnchor:[17,34]});
             const m=L.marker([coord.lat,coord.lng],{icon,title:nome,alt:`Ativo programado: ${nome}`});
-            m.on("click",()=>abrir(nome));m.addTo(Mapa.markersLayer);pinos++;
+            m.on("click",()=>abrir(nome,null,m.getElement?.()));
+            m.addTo(Mapa.markersLayer);
+            marcadores.set(nome,m);
+            pinos++;
         }
-        if(!contagem)el("resumo-itens").append(node("p","Nenhum ativo com programação publicada."));
+        if(!contagem)el("resumo-itens").append(node("p","Nenhum ativo programado para a semana selecionada.","mps-estado"));
         const legenda=document.getElementById("mapa-legenda");
         legenda.querySelectorAll("button").forEach(b=>b.disabled=true);
         Mapa.atualizarLegenda([...Array(contagem)].map(()=>({status:"planejada"})));
-        el("contagem").textContent=`${contagem} ativo(s) · ${pinos} localizado(s)`;
+        el("contagem").textContent=`${contagem} ${contagem===1?"ativo":"ativos"} · ${pinos} ${pinos===1?"localizado":"localizados"}`;
     }
-    function abrir(nome,janelaId=null){
+    function detalheJanela(janela,numero){
+        const dados=janela.dados;
+        const sec=node("section",null,"mps-detalhe-janela");
+        const card=node("div",null,"mps-janela-dados");
+        const legenda=node("p",null,"mps-janela-legenda");
+        legenda.append(icone("calendario"),node("span","Janela de parada"));
+        const periodo=node("div");
+        periodo.append(node("h3",`Janela ${numero}`,"mps-janela-nome"),node("span",S.janela(dados),"mps-janela-periodo"));
+        periodo.firstChild.classList.remove("mps-janela-legenda");
+        periodo.firstChild.classList.add("mps-janela-nome");
+        const duracao=node("div",null,"mps-duracao");
+        duracao.append(node("small","Duração"),node("strong",S.duracao(dados)));
+        card.append(legenda,periodo,duracao);
+        if(dados.observacoes)card.append(node("p",dados.observacoes,"mps-janela-notas"));
+        sec.append(card);
+        const titulo=node("h4",null,"mps-oms-titulo");
+        titulo.append(icone("oms"),node("span",`OMs programadas (${dados.atividades.length})`));
+        sec.append(titulo);
+        if(!dados.atividades.length){
+            sec.append(node("p","Nenhuma atividade cadastrada nesta janela.","mps-estado"));
+            return sec;
+        }
+        const lista=node("ul",null,"mps-oms");
+        for(const a of dados.atividades){
+            const item=node("li",null,"mps-om");
+            const figura=node("span",null,"mps-icone");
+            figura.append(icone("oms",20));
+            const textos=node("div");
+            const horario=node("time",S.dataHora(a.data,a.hora));
+            horario.dateTime=a.hora?`${a.data}T${a.hora}`:a.data;
+            textos.append(node("strong",`OM ${a.om}`),node("p",a.descricao),horario);
+            item.append(figura,textos);
+            lista.append(item);
+        }
+        sec.append(lista);
+        return sec;
+    }
+    function abrir(nome,janelaId=null,origem=null){
         if(!ativo)return;
         const itens=rows.filter(r=>r.dados.ativo===nome);
-        const painel=document.getElementById("mapa-painel"),conteudo=document.getElementById("mapa-painel-conteudo");
-        if(!itens.length||!conteudo)return;
-        Mapa.fecharPainel();
-        const h=node("h2",nome);h.tabIndex=-1;
-        conteudo.replaceChildren(h,node("p",`${Mapa.contratoAtivo.replace("os","OS ")} · Prévia semanal`));
+        if(!itens.length)return;
+        const painel=el("detalhe");
+        const titulo=el("detalhe-titulo");
+        retornoFoco=origem;
+        titulo.textContent=nome;
+        el("detalhe-contexto").textContent=`${Mapa.contratoAtivo.replace("os","OS ")} · Prévia semanal`;
         const ordenados=janelaId?[...itens.filter(r=>r.id===janelaId),...itens.filter(r=>r.id!==janelaId)]:itens;
-        ordenados.forEach((r,i)=>{
-            const sec=node("section",null,"mapa-painel-secao mps-detalhe-janela");
-            sec.append(node("h3",`Janela ${itens.indexOf(r)+1} — ${S.duracao(r.dados)}`),
-                node("p",S.janela(r.dados)),node("p",r.dados.observacoes??""));
-            if(!r.dados.atividades.length)sec.append(node("p","Nenhuma atividade cadastrada nesta janela."));
-            r.dados.atividades.forEach(a=>{
-                const card=node("article",null,"mapa-painel-atividade");
-                const textos=node("div",null,"mapa-painel-atividade-texto");
-                textos.append(node("strong",`OM ${a.om}`),node("p",a.descricao),node("p",S.dataHora(a.data,a.hora)));
-                card.append(textos);sec.append(card);
-            });
-            conteudo.append(sec);
-        });
-        mapaPagina.classList.add("mps-detalhe-aberto");painel.classList.add("aberto");
-        h.focus({preventScroll:true});
+        el("detalhe-itens").replaceChildren(...ordenados.map(r=>detalheJanela(r,itens.indexOf(r)+1)));
+        el("resumo").hidden=true;
+        painel.hidden=false;
+        painel.scrollTop=0;
+        selecionarMarcador(nome);
+        titulo.focus({preventScroll:true});
+        if(window.matchMedia("(max-width: 999px)").matches){
+            const reduzido=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            painel.scrollIntoView({block:"start",behavior:reduzido?"instant":"smooth"});
+        }
     }
+    el("detalhe-voltar").addEventListener("click",()=>mostrarResumo(true));
+    el("detalhe").addEventListener("keydown",evento=>{
+        if(evento.key!=="Escape")return;
+        evento.preventDefault();
+        mostrarResumo(true);
+    });
     el("proxima").addEventListener("click",()=>mudarModo(true));
     el("diario").addEventListener("click",()=>mudarModo(false));
     el("semana").value=S.valorSemana(semana);

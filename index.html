@@ -23,7 +23,7 @@
 <link href="css/contratos.css?v=om-textos-mapa-1" rel="stylesheet"/>
 
 <link href="css/mapa.css?v=om-textos-mapa-1" rel="stylesheet"/>
-<link href="css/mapaSemanal.css?v=1" rel="stylesheet"/>
+<link href="css/mapaSemanal.css?v=cards-3" rel="stylesheet"/>
 
 <link href="css/curvaS.css" rel="stylesheet"/>
 
@@ -1017,12 +1017,33 @@ OS 456
 </div>
 
 </div>
-<aside id="mps-resumo" class="mps-resumo" hidden aria-label="Ativos programados">
+<aside id="mps-resumo" class="mps-painel mps-resumo" hidden aria-labelledby="mps-resumo-titulo">
     <details open>
-        <summary><strong>Ativos programados</strong> <span id="mps-resumo-subtitulo">Próxima semana</span></summary>
-        <p id="mps-contagem"></p>
-        <div id="mps-resumo-itens"></div>
+        <summary id="mps-resumo-controle" class="mps-painel-topo">
+            <span class="mps-icone"><img src="assets/icons/oms.svg" alt="" width="20" height="20"></span>
+            <span class="mps-painel-titulos">
+                <strong id="mps-resumo-titulo">Ativos programados</strong>
+                <span id="mps-resumo-subtitulo">Próxima semana</span>
+            </span>
+        </summary>
+        <div class="mps-painel-corpo">
+            <p id="mps-contagem" aria-live="polite"></p>
+            <div id="mps-resumo-itens" aria-busy="false"></div>
+        </div>
     </details>
+</aside>
+<aside id="mps-detalhe" class="mps-painel mps-detalhe" hidden aria-labelledby="mps-detalhe-titulo">
+    <header class="mps-painel-topo">
+        <span class="mps-icone"><img src="assets/icons/manutecao.svg" alt="" width="20" height="20"></span>
+        <div class="mps-painel-titulos">
+            <h2 id="mps-detalhe-titulo" tabindex="-1"></h2>
+            <p id="mps-detalhe-contexto"></p>
+        </div>
+        <button type="button" id="mps-detalhe-voltar" aria-label="Voltar aos ativos programados">
+            <span aria-hidden="true">←</span> <span>Voltar</span>
+        </button>
+    </header>
+    <div id="mps-detalhe-itens" class="mps-painel-corpo"></div>
 </aside>
 </div>
 
@@ -1927,7 +1948,7 @@ OS 456
 
 <script src="js/modules/mapaSelecao.js?v=editor-localizacao-1"></script>
 <script src="js/modules/mapaSemanalStorage.js?v=ativo-mapa-2"></script>
-<script src="js/modules/mapaSemanal.js?v=ativo-mapa-2"></script>
+<script src="js/modules/mapaSemanal.js?v=cards-3"></script>
 <script src="js/modules/mapaSemanalEditor.js?v=ativo-mapa-2"></script>
 
 <script src="js/modules/curvaS.js"></script>
