@@ -8,7 +8,7 @@ window.MapaSemanalEditor=(()=>{
         const b=node("button",texto);b.type="button";b.addEventListener("click",fn);return b;
     };
     const clone=d=>JSON.parse(JSON.stringify(d));
-    let registro=null,inicial=null,ocupado=false,token=0,ativos=[],historico=null;
+    let registro=null,inicial=null,ocupado=false,token=0,historico=null,selecaoRegistro=null;
     let assinatura=S.sessao(),consulta=S.calendario(new Date(),true);
     const sujo=()=>!!registro&&!registro.somente&&JSON.stringify(registro.dados)!==inicial;
     function msg(texto,tipo="info"){el("aviso").textContent=texto;el("aviso").dataset.tipo=tipo;}
@@ -33,6 +33,12 @@ window.MapaSemanalEditor=(()=>{
             `Publicação vigente: revisão ${registro.publicada}.`:"Nova janela, ainda não salva.";
         const d=registro?.dados;
         el("duracao").textContent=d?S.duracao(d):"A definir";
+        const temLocalizacao=d?.latitude!=null&&d?.longitude!=null;
+        el("localizar").textContent=temLocalizacao?"Alterar marcação no mapa":"Marcar no mapa";
+        el("remover-localizacao").hidden=!temLocalizacao||!editavel;
+        el("localizacao").textContent=temLocalizacao
+            ?`Localização marcada: ${d.latitude}, ${d.longitude}`
+            :"Marque a posição para definir onde o ativo aparece no mapa da semana.";
     }
     async function carregar(){
         if(ocupado||!podeSair()||!S.podeEditar())return;
@@ -41,8 +47,8 @@ window.MapaSemanalEditor=(()=>{
         registro=null;inicial=null;historico=null;view("lista");bloqueio(true);
         el("itens").replaceChildren();msg("Carregando janelas…");
         try{
-            const [rows,a]=await Promise.all([S.listar(c,consulta,true,el("excluidas").checked),S.ativos(c)]);
-            if(n!==token)return;ativos=a;
+            const rows=await S.listar(c,consulta,true,el("excluidas").checked);
+            if(n!==token)return;
             if(!rows.length)el("itens").append(node("p","Nenhuma janela nesta consulta."));
             rows.forEach(r=>{
                 const item=node("article",null,"mps-editor-item");
@@ -56,7 +62,7 @@ window.MapaSemanalEditor=(()=>{
                 else a.append(button("Excluir janela",()=>acaoLinha("excluir",r)));
                 item.append(a);el("itens").append(item);
             });
-            msg(ativos.length?"":"Este contrato não possui frentes/ativos cadastrados. Cadastre a referência no fluxo operacional existente; nenhuma coordenada será inventada.");
+            msg("");
         }catch(e){if(n===token)msg(S.erro(e),"erro");}
         finally{if(n===token)bloqueio(false);}
     }
@@ -74,7 +80,6 @@ window.MapaSemanalEditor=(()=>{
     }
     function nova(){
         if(ocupado||!S.podeEditar())return;
-        if(!ativos.length){msg("Não há ativo cadastrado neste contrato.","erro");return;}
         editar({id:crypto.randomUUID(),contrato:el("contrato").value,versao:0,
             dados:{...consulta,ativo:null,inicio_data:null,inicio_hora:null,fim_data:null,fim_hora:null,
                 observacoes:null,atividades:[]}});
@@ -84,14 +89,31 @@ window.MapaSemanalEditor=(()=>{
         registro={...r,dados:clone(r.dados),somente};inicial=JSON.stringify(registro.dados);
         view("formulario");msg("");el("dados").disabled=somente;
         el("identidade").textContent=`${r.contrato.replace("os","OS ")} · Janela ${r.id}`;
-        el("ativo").replaceChildren(node("option","Selecione o ativo"));
-        el("ativo").options[0].value="";
-        const nomes=[...new Set([...ativos.map(a=>a.ativo),...(r.dados.ativo?[r.dados.ativo]:[])])];
-        for(const a of nomes){const o=node("option",a);o.value=a;el("ativo").append(o);}
         el("ativo").value=r.dados.ativo??"";
         el("referencia").value=S.valorSemana(r.dados);
         for(const k of ["inicio_data","inicio_hora","fim_data","fim_hora","observacoes"])el(k).value=r.dados[k]??"";
         atividades();controles();
+    }
+    function marcarNoMapa(){
+        if(!registro||registro.somente||ocupado||!S.podeEditar())return;
+        const r=registro,n=token;
+        try{
+            selecaoRegistro=r;
+            Mapa.iniciarSelecaoLocalizacao({
+                titulo:r.dados.ativo?`Localização de ${r.dados.ativo}`:"Localização do ativo",
+                contratoId:r.contrato,
+                latitudeAtual:r.dados.latitude,
+                longitudeAtual:r.dados.longitude,
+                aoSelecionar(lat,lng){
+                    selecaoRegistro=null;
+                    if(n!==token||registro!==r||!S.podeEditar())return;
+                    r.dados.latitude=lat;
+                    r.dados.longitude=lng;
+                    controles();
+                },
+                aoCancelar(){selecaoRegistro=null;}
+            });
+        }catch(e){selecaoRegistro=null;msg(e.message,"erro");}
     }
     function atividades(){
         const itens=registro.dados.atividades;
@@ -133,6 +155,7 @@ window.MapaSemanalEditor=(()=>{
             const res=await S.gravar(acao,r,acao==="salvar"?clone(r.dados):null,consulta);
             if(n!==token||r!==registro)return;
             r.versao=res.versao;r.publicada=res.publicada;r.tem_rascunho=acao==="salvar";inicial=JSON.stringify(r.dados);
+            el("ativo").value=r.dados.ativo;
             msg(acao==="salvar"?"Rascunho salvo. A programação pública não mudou.":"Publicação confirmada. Versão anterior preservada.","sucesso");
             if(acao==="publicar"&&MapaSemanal.ativo)void MapaSemanal.renderizar();
         }catch(e){if(n===token)msg(S.erro(e),"erro");}
@@ -194,6 +217,13 @@ window.MapaSemanalEditor=(()=>{
     });
     el("voltar-historico").addEventListener("click",()=>{if(!ocupado){historico=null;void carregar();}});
     el("mais").addEventListener("click",maisHistorico);
+    el("localizar").addEventListener("click",marcarNoMapa);
+    el("remover-localizacao").addEventListener("click",()=>{
+        if(!registro||registro.somente||ocupado||!S.podeEditar())return;
+        delete registro.dados.latitude;
+        delete registro.dados.longitude;
+        controles();
+    });
     el("adicionar").addEventListener("click",()=>{
         if(!registro||registro.somente||ocupado)return;
         registro.dados.atividades.push({id:crypto.randomUUID(),om:null,descricao:null,data:null,hora:null});
@@ -202,7 +232,8 @@ window.MapaSemanalEditor=(()=>{
     for(const k of ["ativo","inicio_data","inicio_hora","fim_data","fim_hora","observacoes"])
         el(k).addEventListener("input",()=>{
             if(!registro||registro.somente||ocupado)return;
-            registro.dados[k]=el(k).value||null;controles();
+            const valor=k==="ativo"?el(k).value.trim():el(k).value;
+            registro.dados[k]=valor||null;controles();
         });
     el("referencia").addEventListener("change",()=>{
         if(!registro||ocupado)return;
@@ -214,6 +245,7 @@ window.MapaSemanalEditor=(()=>{
     window.addEventListener("beforeunload",e=>{if(sujo()||ocupado){e.preventDefault();e.returnValue="";}});
     document.addEventListener("plamont:auth-alterado",()=>{
         const s=S.sessao();if(s===assinatura)return;assinatura=s;
+        if(selecaoRegistro)Mapa.cancelarSelecaoLocalizacao();
         token++;registro=null;inicial=null;historico=null;bloqueio(false);
         el("dados").querySelectorAll("input,textarea").forEach(i=>i.value="");
         el("itens").replaceChildren();el("atividades").replaceChildren();el("revisoes").replaceChildren();

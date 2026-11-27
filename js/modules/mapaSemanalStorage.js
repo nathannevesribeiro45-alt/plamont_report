@@ -43,6 +43,13 @@ window.MapaSemanalStorage=(()=>{
     function validar(d){
         if(!d||!semanaValida(d.ano,d.semana)||typeof d.ativo!=="string"||!d.ativo.trim())
             throw new Error("Informe ativo e semana.");
+        if([...d.ativo].length>300||d.ativo!==d.ativo.trim()||/[\x00-\x1f\x7f]/.test(d.ativo))
+            throw new Error("Informe um ativo com até 300 caracteres em uma linha.");
+        if(d.latitude!=null||d.longitude!=null){
+            if(!Number.isFinite(d.latitude)||!Number.isFinite(d.longitude)
+                ||Math.abs(d.latitude)>90||Math.abs(d.longitude)>180)
+                throw new Error("Selecione uma localização válida no mapa.");
+        }
         for(const k of ["inicio_data","fim_data"])if(d[k]!=null&&!dataValida(d[k]))throw new Error("Data da janela inválida.");
         for(const k of ["inicio_hora","fim_hora"])if(d[k]!=null&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(d[k]))throw new Error("Hora da janela inválida.");
         const a=instante(d.inicio_data,d.inicio_hora),b=instante(d.fim_data,d.fim_hora);

@@ -46,7 +46,7 @@ window.MapaSemanal=(()=>{
         aviso("Carregando programação publicada…");
         try{
             const [r,a]=await Promise.all([S.listar(c,s),S.ativos(c)]);
-            if(n!==token||!ativo)return;
+            if(n!==token||!ativo||Mapa.selecaoLocalizacao)return;
             rows=r;ativos=a;
             desenhar();
             aviso(rows.length?"":"Nenhuma programação publicada para este contrato e semana.");
@@ -65,7 +65,12 @@ window.MapaSemanal=(()=>{
         });
         return resultado;
     }
-    function localizacao(nome){
+    function localizacao(nome,janelas){
+        for(const janela of janelas){
+            const {latitude,longitude}=janela.dados;
+            const p=validarCoordenadasOM(latitude,longitude);
+            if(p.valida&&!p.vazia)return {lat:p.lat,lng:p.lng};
+        }
         const c=Dashboard.contratos[Mapa.contratoAtivo];
         for(const aba of c?.abas??[])for(const lider of aba.atividades??[])for(const om of lider.oms??[]){
             if(om.frente!==nome)continue;
@@ -81,7 +86,7 @@ window.MapaSemanal=(()=>{
         const porAtivo=grupos(),contagem=porAtivo.size;
         let pinos=0;
         for(const [nome,janelas]of porAtivo){
-            const grupo=node("section",null,"mps-ativo-item"),coord=localizacao(nome);
+            const grupo=node("section",null,"mps-ativo-item"),coord=localizacao(nome,janelas);
             grupo.append(node("h3",nome));
             if(!coord)grupo.append(node("p","Sem localização cadastrada","mps-sem-coordenada"));
             janelas.forEach((r,i)=>{

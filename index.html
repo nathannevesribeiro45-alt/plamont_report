@@ -1049,13 +1049,18 @@ OS 456
         <fieldset id="mpse-dados">
             <legend>Janela de parada</legend>
             <div class="mps-editor-grade">
-                <label>Ativo <select id="mpse-ativo" required></select></label>
+                <label>Ativo <input id="mpse-ativo" type="text" required maxlength="300" placeholder="Ex.: TR-1109"></label>
                 <label>Semana de referência <input id="mpse-referencia" type="week" min="2000-W01" max="2100-W52" required></label>
                 <label>Data de início previsto <input id="mpse-inicio_data" type="date"></label>
                 <label>Hora de início previsto <input id="mpse-inicio_hora" type="time"></label>
                 <label>Data de término previsto <input id="mpse-fim_data" type="date"></label>
                 <label>Hora de término previsto <input id="mpse-fim_hora" type="time"></label>
             </div>
+            <div class="mps-acoes">
+                <button type="button" id="mpse-localizar">Marcar no mapa</button>
+                <button type="button" id="mpse-remover-localizacao" hidden>Remover marcação</button>
+            </div>
+            <p class="mps-ajuda" id="mpse-localizacao" role="status"></p>
             <p>Duração da parada: <strong id="mpse-duracao">A definir</strong></p>
             <p class="mps-ajuda">Horários em America/Fortaleza. A duração não é multiplicada pelas OMs. Datas incompletas ficam “A definir”.</p>
             <label>Informações complementares <textarea id="mpse-observacoes"></textarea></label>
@@ -1921,9 +1926,9 @@ OS 456
 <script src="js/modules/mapa.js?v=previa-semanal-1"></script>
 
 <script src="js/modules/mapaSelecao.js?v=editor-localizacao-1"></script>
-<script src="js/modules/mapaSemanalStorage.js?v=1"></script>
-<script src="js/modules/mapaSemanal.js?v=1"></script>
-<script src="js/modules/mapaSemanalEditor.js?v=1"></script>
+<script src="js/modules/mapaSemanalStorage.js?v=ativo-mapa-2"></script>
+<script src="js/modules/mapaSemanal.js?v=ativo-mapa-2"></script>
+<script src="js/modules/mapaSemanalEditor.js?v=ativo-mapa-2"></script>
 
 <script src="js/modules/curvaS.js"></script>
 
