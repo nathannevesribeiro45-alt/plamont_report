@@ -56,10 +56,10 @@
       "qlp": {
         "direto": {
           "Caldeireiro": 1,
-          "Mecanico": 4,
+          "Mecanico": 6,
           "Soldador": 1,
           "Montador": 3,
-          "Eletricista": 4,
+          "Eletricista": 6,
           "Pintor": 0
         },
         "indireto": {
@@ -73,10 +73,10 @@
       "histograma": {
         "direto": {
           "Caldeireiro": 1,
-          "Mecanico": 4,
+          "Mecanico": 6,
           "Soldador": 1,
           "Montador": 3,
-          "Eletricista": 4,
+          "Eletricista": 6,
           "Pintor": 0
         },
         "indireto": {
@@ -100,12 +100,12 @@
     {
       "id": "infraeletrica",
       "nome": "Ambiental",
-      "icone": "assets/icons/ambiental.svg",
+      "icone": "assets/icons/utilidades.svg",
       "qlp": {
         "direto": {
-          "Caldeireiro": 1,
+          "Caldeireiro": 0,
           "Mecanico": 0,
-          "Soldador": 1,
+          "Soldador": 0,
           "Montador": 0,
           "Eletricista": 0,
           "Pintor": 0
@@ -120,9 +120,9 @@
       },
       "histograma": {
         "direto": {
-          "Caldeireiro": 1,
+          "Caldeireiro": 0,
           "Mecanico": 0,
-          "Soldador": 1,
+          "Soldador": 0,
           "Montador": 0,
           "Eletricista": 0,
           "Pintor": 0
