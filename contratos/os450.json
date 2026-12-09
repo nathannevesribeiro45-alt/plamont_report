@@ -11,37 +11,43 @@
       "qlp": {
         "direto": {
           "Caldeireiro": 5,
-          "Mecanico": 12,
+          "Mecanico": 11,
           "Soldador": 5,
           "Montador": 8,
-          "Eletricista": 8,
+          "Eletricista": 9,
+          "Mecânico ajustador":1,
           "Ajudante de mont.": 2,
           "Pintor": 1
         },
         "indireto": {
           "Supervisor Montagem": 1,
-          "Encarregado Montagem": 3,
+          "Encarregado Montagem": 1,
           "Supervisor Andaime": 1,
+          "Encarregado de andaime":2,
           "Encarregado Elétrica": 1,
           "Mestre Montagem": 3,
-          "Mestre Andaime": 2
+          "Mestre Andaime": 1
         }
       },
       "histograma": {
         "direto": {
           "Caldeireiro": 5,
-          "Mecanico": 12,
-          "Soldador": 7,
-          "Montador": 7,
-          "Eletricista": 7,
-          "Pintor": 0
+          "Mecanico": 11,
+          "Soldador": 5,
+          "Montador": 8,
+          "Eletricista": 9,
+          "Mecânico ajustador":1,
+          "Ajudante de mont.": 2,
+          "Pintor": 1
         },
         "indireto": {
           "Supervisor Montagem": 1,
-          "Encarregado Montagem": 2,
+          "Encarregado Montagem": 1,
+          "Supervisor Andaime": 1,
+          "Encarregado de andaime":2,
           "Encarregado Elétrica": 1,
-          "Mestre Montagem": 2,
-          "Mestre Andaime": 2
+          "Mestre Montagem": 3,
+          "Mestre Andaime": 1
         }
       },
       "ausencias": {

@@ -56,10 +56,10 @@
       "qlp": {
         "direto": {
           "Caldeireiro": 1,
-          "Mecanico": 6,
+          "Mecanico": 4,
           "Soldador": 1,
           "Montador": 3,
-          "Eletricista": 6,
+          "Eletricista": 4,
           "Pintor": 0
         },
         "indireto": {
@@ -73,10 +73,10 @@
       "histograma": {
         "direto": {
           "Caldeireiro": 1,
-          "Mecanico": 6,
+          "Mecanico": 4,
           "Soldador": 1,
           "Montador": 3,
-          "Eletricista": 6,
+          "Eletricista": 4,
           "Pintor": 0
         },
         "indireto": {
@@ -90,10 +90,7 @@
         "justificadas": 0,
         "naoJustificadas": 0
       },
-      "mobilizacao": {
-        "Mecanico": 0,
-        "Eletricista": 0
-      },
+      "mobilizacao": {},
       "recursos": [],
       "atividades": []
     },
@@ -103,15 +100,15 @@
       "icone": "assets/icons/utilidades.svg",
       "qlp": {
         "direto": {
-          "Caldeireiro": 0,
+          "Caldeireiro": 1,
           "Mecanico": 0,
-          "Soldador": 0,
+          "Soldador": 1,
           "Montador": 0,
           "Eletricista": 0,
           "Pintor": 0
         },
         "indireto": {
-          "Supervisor Montagem": 0,
+          "Supervisor Montagem": 1,
           "Encarregado Montagem": 0,
           "Mestre Montagem": 0,
           "Mestre Andaime": 0,
@@ -120,15 +117,15 @@
       },
       "histograma": {
         "direto": {
-          "Caldeireiro": 0,
+          "Caldeireiro": 1,
           "Mecanico": 0,
-          "Soldador": 0,
+          "Soldador": 1,
           "Montador": 0,
           "Eletricista": 0,
           "Pintor": 0
         },
         "indireto": {
-          "Supervisor Montagem": 0,
+          "Supervisor Montagem": 1,
           "Encarregado Montagem": 0,
           "Mestre Montagem": 0,
           "Mestre Andaime": 0
